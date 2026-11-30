@@ -28,14 +28,13 @@ module tb_pipelineFull;
         cycle          = 0;
         wb_write_count = 0;
         rst            = 1'b1;
-
-        // Assert reset for 2 full clock cycles
+        
         @(posedge clk);
         @(posedge clk);
         #1;
         rst = 0;
 
-        // Step through 24 cycles so instructions move through IF -> ID -> EX -> MEM -> WB
+        // Step through 24 cycles, instructions move through IF -> ID -> EX -> MEM -> WB
         repeat (24) begin
             @(posedge clk);
             #1;
