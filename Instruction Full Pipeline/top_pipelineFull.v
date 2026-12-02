@@ -21,6 +21,7 @@ wire [31:0] id_ex_npc_w;
 wire [31:0] id_ex_readdat1_w;
 wire [31:0] id_ex_readdat2_w;
 wire [31:0]  id_ex_sign_ext_w;
+wire [4:0] id_ex_rs_w;
 wire [4:0] id_ex_instr_bits_20_16_w;
 wire [4:0] id_ex_instr_bits_15_11_w;
 
@@ -50,11 +51,20 @@ wire [31:0] mem_wb_write_data_w;
 wire [4:0]  mux_5b_out_w;
 wire [31:0] alu_result_w, readdata2_ex_mem_w;
 wire zero_w;
+wire    load_use_stall_w;
 
+hazard_unit u_hazard(
+    .id_ex_memread(id_ex_mem_w[1]),
+    .id_ex_rt(id_ex_instr_bits_20_16_w),
+    .if_id_rt(if_id_instr_w[20:16]),
+    .if_id_rs(if_id_instr_w[25:21]),
+    .stall(load_use_stall_w)
+);
 
 top_ifetch u_ifetch(
     .clk(clk),
     .rst(rst),
+    .stall(load_use_stall_w),
     .EX_MEM_PCSrc(ex_mem_pcsrc_w),
     .EX_MEM_NPC(ex_mem_npc_w),  //Execute Memory Next PC
     .IF_ID_instr(if_id_instr_w), 
@@ -64,6 +74,7 @@ top_ifetch u_ifetch(
 decode u_decode(
     .clk(clk),
     .rst(rst),
+    .id_ex_flush(load_use_stall_w),
     .wb_reg_write(mem_wb_reg_write_w),
     .wb_write_reg_location(mem_wb_write_reg_location_w),
     .mem_wb_write_data(mem_wb_write_data_w),
@@ -76,6 +87,7 @@ decode u_decode(
     .id_ex_readdat1(id_ex_readdat1_w),
     .id_ex_readdat2(id_ex_readdat2_w),
     .id_ex_sign_ext(id_ex_sign_ext_w),
+    .id_ex_rs(id_ex_rs_w),
     .id_ex_instr_bits_20_16(id_ex_instr_bits_20_16_w),
     .id_ex_instr_bits_15_11(id_ex_instr_bits_15_11_w)
 );
@@ -85,10 +97,11 @@ decode u_decode(
 top_instrn_execute EXECUTE(
     .clk(clk),
     .rst(rst),
-     .NPC(id_ex_npc_w),           
+    .NPC(id_ex_npc_w),           
     .readdata1(id_ex_readdat1_w),
     .readdata2(id_ex_readdat2_w),
     .sign_extend(id_ex_sign_ext_w),
+    .id_ex_rs(id_ex_rs_w),
     .instr_2016(id_ex_instr_bits_20_16_w),   
     .instr_1511(id_ex_instr_bits_15_11_w),   
     .RegDst(id_ex_execute_w[3]),
@@ -97,6 +110,12 @@ top_instrn_execute EXECUTE(
     .ALU_Op(id_ex_execute_w[1:0]),
     .wb_in(id_ex_wb_w),
     .m_in(id_ex_mem_w),
+    .ex_mem_reg_write(ex_mem_wb_w[1]),     
+    .ex_mem_rd(ex_mem_mux_5b_w),            
+    .ex_mem_alu_result(ex_mem_alu_result_w),
+    .mem_wb_reg_write(mem_wb_reg_write_w),  
+    .mem_wb_rd(mem_wb_write_reg_location_w), 
+    .mem_wb_write_data(mem_wb_write_data_w),
     .wb_out(ex_mem_wb_w),
     .m_out(ex_mem_m_w),
     .npc_out(ex_mem_npc_w),
